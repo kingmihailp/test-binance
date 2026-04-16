@@ -89,6 +89,8 @@ const MAPS = [
   },
 
   // ── 3. Bridge ───────────────────────────────────────────────────────────────
+  // Layout: top shore | water channel | middle corridor | water channel | bottom shore
+  // Three bridge passages (160px wide each) cross each water channel
   {
     id: 'bridge',
     name: 'Bridge Battle',
@@ -97,36 +99,47 @@ const MAPS = [
     width: MAP_W,
     height: MAP_H,
     spawnPoints: [
-      { x: 80,  y: MAP_H / 2 },
-      { x: MAP_W - 80, y: MAP_H / 2 },
-      { x: 80,  y: 200 },
-      { x: MAP_W - 80, y: 200 },
-      { x: 80,  y: MAP_H - 200 },
-      { x: MAP_W - 80, y: MAP_H - 200 },
+      // Top shore (y: 40–200)
+      { x: 300,         y: 120 },
+      { x: MAP_W / 2,   y: 120 },
+      { x: MAP_W - 300, y: 120 },
+      // Bottom shore (y: 600–760)
+      { x: 300,         y: MAP_H - 120 },
+      { x: MAP_W - 300, y: MAP_H - 120 },
+      // Middle corridor (y: 280–520)
+      { x: 200,         y: MAP_H / 2 },
+      { x: MAP_W - 200, y: MAP_H / 2 },
     ],
     walls: [
       // Border
-      wall(0,  0,  MAP_W, TILE),
-      wall(0,  MAP_H - TILE, MAP_W, TILE),
-      wall(0,  0,  TILE,  MAP_H),
-      wall(MAP_W - TILE, 0, TILE, MAP_H),
-      // Water / void (thick walls forming the water channels)
-      wall(TILE, TILE, MAP_W - 2*TILE, 160),
-      wall(TILE, MAP_H - TILE - 160, MAP_W - 2*TILE, 160),
-      // Break in the top/bottom walls to form bridges
-      wall(TILE, TILE, 280, 160),
-      wall(MAP_W/2 - 60, TILE, 120, 160),
-      wall(MAP_W - TILE - 280, TILE, 280, 160),
-      // Fix: override above with gaps by not drawing the gap sections – instead,
-      // define walls that leave openings:
-      // Redefine bridges properly:
-      // Barriers inside the bridges for cover
-      wall(350, 220, 60, 80),
-      wall(MAP_W - 410, 220, 60, 80),
-      wall(350, MAP_H - 300, 60, 80),
-      wall(MAP_W - 410, MAP_H - 300, 60, 80),
-      // Center island
-      wall(MAP_W/2 - 80, MAP_H/2 - 80, 160, 160),
+      wall(0,            0,       MAP_W, TILE),
+      wall(0,  MAP_H - TILE,      MAP_W, TILE),
+      wall(0,            0,       TILE,  MAP_H),
+      wall(MAP_W - TILE, 0,       TILE,  MAP_H),
+      // Top water channel (y: 200–280) with 3 bridge gaps (each 160px wide)
+      // Left segment:   x 40–100
+      wall(TILE,  200,  60, 80),
+      // Bridge gap:     x 100–260  (left bridge)
+      // Center-L seg:   x 260–520
+      wall(260,   200, 260, 80),
+      // Bridge gap:     x 520–680  (center bridge)
+      // Center-R seg:   x 680–940
+      wall(680,   200, 260, 80),
+      // Bridge gap:     x 940–1100 (right bridge)
+      // Right segment:  x 1100–1160
+      wall(1100,  200,  60, 80),
+      // Bottom water channel (y: 520–600), same structure
+      wall(TILE,  520,  60, 80),
+      wall(260,   520, 260, 80),
+      wall(680,   520, 260, 80),
+      wall(1100,  520,  60, 80),
+      // Cover inside bridge passages (gives players something to hide behind)
+      wall(155,   295,  30, 90),   // left bridge
+      wall(585,   295,  30, 90),   // center bridge
+      wall(1015,  295,  30, 90),   // right bridge
+      // Cover in middle corridor
+      wall(440, MAP_H/2 - 40, 80, 80),
+      wall(680, MAP_H/2 - 40, 80, 80),
     ],
   },
 

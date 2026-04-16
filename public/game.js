@@ -146,12 +146,13 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  switch (e.key.toLowerCase()) {
-    case 'w': case 'arrowup':    keys.up    = true; break;
-    case 's': case 'arrowdown':  keys.down  = true; break;
-    case 'a': case 'arrowleft':  keys.left  = true; break;
-    case 'd': case 'arrowright': keys.right = true; break;
-    case 't':
+  // Use e.code (physical key position) so movement works on any keyboard layout
+  switch (e.code) {
+    case 'KeyW': case 'ArrowUp':    keys.up    = true; e.preventDefault(); break;
+    case 'KeyS': case 'ArrowDown':  keys.down  = true; e.preventDefault(); break;
+    case 'KeyA': case 'ArrowLeft':  keys.left  = true; e.preventDefault(); break;
+    case 'KeyD': case 'ArrowRight': keys.right = true; e.preventDefault(); break;
+    case 'KeyT':
       e.preventDefault();
       openChat();
       break;
@@ -160,11 +161,11 @@ document.addEventListener('keydown', (e) => {
 
 document.addEventListener('keyup', (e) => {
   if (chatOpen) return;
-  switch (e.key.toLowerCase()) {
-    case 'w': case 'arrowup':    keys.up    = false; break;
-    case 's': case 'arrowdown':  keys.down  = false; break;
-    case 'a': case 'arrowleft':  keys.left  = false; break;
-    case 'd': case 'arrowright': keys.right = false; break;
+  switch (e.code) {
+    case 'KeyW': case 'ArrowUp':    keys.up    = false; break;
+    case 'KeyS': case 'ArrowDown':  keys.down  = false; break;
+    case 'KeyA': case 'ArrowLeft':  keys.left  = false; break;
+    case 'KeyD': case 'ArrowRight': keys.right = false; break;
   }
 });
 
