@@ -215,9 +215,14 @@ function updateCamera() {
   const targetX = me.x - canvas.width  / 2;
   const targetY = me.y - canvas.height / 2;
 
-  // Clamp to map
-  cam.x = Math.max(0, Math.min(gameMap.width  - canvas.width,  targetX));
-  cam.y = Math.max(0, Math.min(gameMap.height - canvas.height, targetY));
+  const maxCamX = gameMap.width  - canvas.width;
+  const maxCamY = gameMap.height - canvas.height;
+
+  // If the map is narrower/shorter than the canvas → center it (cam becomes negative,
+  // which shifts the world-space origin to the right/down via ctx.translate(-cam, -cam)).
+  // If the map is larger → clamp camera so it doesn't scroll past the edges.
+  cam.x = maxCamX <= 0 ? maxCamX / 2 : Math.max(0, Math.min(maxCamX, targetX));
+  cam.y = maxCamY <= 0 ? maxCamY / 2 : Math.max(0, Math.min(maxCamY, targetY));
 }
 
 // ─── Game loop ────────────────────────────────────────────────────────────────
@@ -238,12 +243,21 @@ function draw() {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
 
-  // Background
-  ctx.fillStyle = gameMap.background;
+  // Fill entire viewport with a dark void colour first (visible when map is smaller than screen)
+  ctx.fillStyle = '#0d0d0d';
   ctx.fillRect(cam.x, cam.y, canvas.width, canvas.height);
 
-  // Map tile grid (subtle)
+  // Map background (only over the map area)
+  ctx.fillStyle = gameMap.background;
+  ctx.fillRect(0, 0, gameMap.width, gameMap.height);
+
+  // Map tile grid (subtle, clamped to map area)
   drawGrid();
+
+  // Map border outline
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, gameMap.width, gameMap.height);
 
   // Walls
   drawWalls();
@@ -261,23 +275,27 @@ function draw() {
 }
 
 function drawGrid() {
+  if (!gameMap) return;
   const TILE = 40;
-  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  // Clamp grid to map bounds so it doesn't bleed into the void outside the map
+  const x0 = Math.max(0,            Math.floor(cam.x / TILE) * TILE);
+  const y0 = Math.max(0,            Math.floor(cam.y / TILE) * TILE);
+  const x1 = Math.min(gameMap.width,  cam.x + canvas.width);
+  const y1 = Math.min(gameMap.height, cam.y + canvas.height);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
   ctx.lineWidth = 1;
 
-  const startX = cam.x - (cam.x % TILE);
-  const startY = cam.y - (cam.y % TILE);
-
-  for (let x = startX; x < cam.x + canvas.width; x += TILE) {
+  for (let x = x0; x <= x1; x += TILE) {
     ctx.beginPath();
-    ctx.moveTo(x, cam.y);
-    ctx.lineTo(x, cam.y + canvas.height);
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x, y1);
     ctx.stroke();
   }
-  for (let y = startY; y < cam.y + canvas.height; y += TILE) {
+  for (let y = y0; y <= y1; y += TILE) {
     ctx.beginPath();
-    ctx.moveTo(cam.x, y);
-    ctx.lineTo(cam.x + canvas.width, y);
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x1, y);
     ctx.stroke();
   }
 }
