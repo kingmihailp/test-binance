@@ -369,16 +369,451 @@ function drawPlayers() {
   }
 }
 
+// ─── Bullet shape renderer ────────────────────────────────────────────────────
+
 function drawBullets() {
+  const now = Date.now();
   for (const b of gameState.bullets) {
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-    ctx.fillStyle = b.color;
+    ctx.save();
+    ctx.translate(b.x, b.y);
     ctx.shadowColor = b.color;
     ctx.shadowBlur  = b.r * 3;
-    ctx.fill();
+    _drawBulletShape(b, now);
     ctx.shadowBlur = 0;
+    ctx.restore();
   }
+}
+
+function _drawBulletShape(b, now) {
+  const age  = now - (b.created || now);
+  const spin = (age * 0.006) % (Math.PI * 2);
+  const r    = b.r;
+  const c    = b.color;
+  const a    = b.angle || 0;
+
+  switch (b.shape) {
+
+    // ── diamond ──────────────────────────────────────────────────────────────
+    case 'diamond':
+    case 'smalldiamond': {
+      ctx.rotate(Math.PI / 4);
+      const s = r * 1.5;
+      ctx.fillStyle = c;
+      ctx.fillRect(-s / 2, -s / 2, s, s);
+      // bright centre
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillRect(-s * 0.15, -s * 0.15, s * 0.3, s * 0.3);
+      break;
+    }
+
+    // ── pellet (shotgun square) ───────────────────────────────────────────────
+    case 'pellet': {
+      ctx.rotate(spin);
+      const p = r * 1.3;
+      ctx.fillStyle = c;
+      ctx.fillRect(-p / 2, -p / 2, p, p);
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(-p / 2, -p / 2, p, p);
+      break;
+    }
+
+    // ── elongated (machine gun) ───────────────────────────────────────────────
+    case 'elongated': {
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 3.5, r * 0.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = c;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.5, 0, r * 1.2, r * 0.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    // ── needle (sniper — very long thin) ─────────────────────────────────────
+    case 'needle': {
+      ctx.rotate(a);
+      const grad = ctx.createLinearGradient(-r * 7, 0, r * 7, 0);
+      grad.addColorStop(0,   c + '00');
+      grad.addColorStop(0.4, c);
+      grad.addColorStop(0.6, '#ffffff');
+      grad.addColorStop(1,   c + '00');
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 7, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      break;
+    }
+
+    // ── rocket (triangle pointing forward) ────────────────────────────────────
+    case 'rocket': {
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(r * 2.2,  0);
+      ctx.lineTo(-r,        r * 0.9);
+      ctx.lineTo(-r * 0.5,  0);
+      ctx.lineTo(-r,       -r * 0.9);
+      ctx.closePath();
+      ctx.fillStyle = c;
+      ctx.fill();
+      // flame tail
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.5,  0);
+      ctx.lineTo(-r * 2.2,  r * 0.5);
+      ctx.lineTo(-r * 1.5,  0);
+      ctx.lineTo(-r * 2.2, -r * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = '#FFD700';
+      ctx.globalAlpha = 0.7 + 0.3 * Math.sin(age * 0.03);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      break;
+    }
+
+    // ── ring (bouncer) ────────────────────────────────────────────────────────
+    case 'ring': {
+      const pulse = 1 + 0.18 * Math.sin(age * 0.012);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = r * 0.55;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * pulse * 1.5, 0, Math.PI * 2);
+      ctx.strokeStyle = c + '44';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      break;
+    }
+
+    // ── star4 (tri-shot) ─────────────────────────────────────────────────────
+    case 'star4': {
+      ctx.rotate(spin);
+      _star(ctx, 0, 0, r * 1.6, r * 0.55, 4, c);
+      break;
+    }
+
+    // ── laserbeam (laser gun) ─────────────────────────────────────────────────
+    case 'laserbeam': {
+      ctx.rotate(a);
+      const lg = ctx.createLinearGradient(-r * 8, 0, r * 8, 0);
+      lg.addColorStop(0,    c + '00');
+      lg.addColorStop(0.35, c);
+      lg.addColorStop(0.5,  '#ffffff');
+      lg.addColorStop(0.65, c);
+      lg.addColorStop(1,    c + '00');
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 8, r * 0.28, 0, 0, Math.PI * 2);
+      ctx.fillStyle = lg;
+      ctx.fill();
+      // core dot
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      break;
+    }
+
+    // ── blob (grenade launcher) ───────────────────────────────────────────────
+    case 'blob': {
+      ctx.rotate(spin * 0.4);
+      const pts = 7;
+      ctx.beginPath();
+      for (let i = 0; i <= pts; i++) {
+        const ang = (i / pts) * Math.PI * 2;
+        const wobble = r * (0.8 + 0.35 * Math.sin(age * 0.007 + i * 2.1));
+        const x = Math.cos(ang) * wobble;
+        const y = Math.sin(ang) * wobble;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = c;
+      ctx.fill();
+      // highlight
+      ctx.beginPath();
+      ctx.arc(-r * 0.25, -r * 0.25, r * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fill();
+      break;
+    }
+
+    // ── plasma (plasma cannon) ────────────────────────────────────────────────
+    case 'plasma': {
+      const pulse = 1 + 0.15 * Math.sin(age * 0.014);
+      // outer halo
+      ctx.beginPath();
+      ctx.arc(0, 0, r * pulse * 2, 0, Math.PI * 2);
+      ctx.strokeStyle = c + '30';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // mid ring
+      ctx.beginPath();
+      ctx.arc(0, 0, r * pulse * 1.4, 0, Math.PI * 2);
+      ctx.strokeStyle = c + '70';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // core radial gradient
+      const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * pulse);
+      pg.addColorStop(0,   '#ffffff');
+      pg.addColorStop(0.3, c);
+      pg.addColorStop(1,   c + '00');
+      ctx.beginPath();
+      ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = pg;
+      ctx.fill();
+      break;
+    }
+
+    // ── bolt (crossbow) ───────────────────────────────────────────────────────
+    case 'bolt': {
+      ctx.rotate(a);
+      const bLen = r * 5.5;
+      // shaft
+      ctx.fillStyle = '#7B3F00';
+      ctx.fillRect(-bLen, -r * 0.18, bLen * 2, r * 0.36);
+      // metal tip
+      ctx.beginPath();
+      ctx.moveTo(bLen,         0);
+      ctx.lineTo(bLen - r * 1.4, -r * 0.65);
+      ctx.lineTo(bLen - r * 1.4,  r * 0.65);
+      ctx.closePath();
+      ctx.fillStyle = '#C0C0C0';
+      ctx.fill();
+      // fletching left
+      ctx.beginPath();
+      ctx.moveTo(-bLen,          0);
+      ctx.lineTo(-bLen + r * 1.6, -r * 0.9);
+      ctx.lineTo(-bLen + r,       0);
+      ctx.closePath();
+      ctx.fillStyle = '#8B0000';
+      ctx.fill();
+      // fletching right
+      ctx.beginPath();
+      ctx.moveTo(-bLen,          0);
+      ctx.lineTo(-bLen + r * 1.6,  r * 0.9);
+      ctx.lineTo(-bLen + r,        0);
+      ctx.closePath();
+      ctx.fillStyle = '#8B0000';
+      ctx.fill();
+      break;
+    }
+
+    // ── flame (flamethrower) ──────────────────────────────────────────────────
+    case 'flame': {
+      const flicker = 0.7 + 0.3 * Math.sin(age * 0.08 + Math.random() * 0.5);
+      const fg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * flicker * 1.8);
+      fg.addColorStop(0,   '#FFFFFF');
+      fg.addColorStop(0.2, '#FFFF00');
+      fg.addColorStop(0.5, c);
+      fg.addColorStop(1,   c + '00');
+      ctx.beginPath();
+      ctx.arc(0, 0, r * flicker * 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = fg;
+      ctx.fill();
+      break;
+    }
+
+    // ── snowflake (ice blaster) ───────────────────────────────────────────────
+    case 'snowflake': {
+      ctx.rotate(spin * 0.5);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 1.8;
+      const arms = 6;
+      for (let i = 0; i < arms; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / (arms / 2));
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, r * 1.9);
+        ctx.stroke();
+        // branches
+        for (const br of [0.55, 1.0]) {
+          ctx.beginPath();
+          ctx.moveTo(0, r * br);
+          ctx.lineTo( r * 0.45, r * (br + 0.45));
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, r * br);
+          ctx.lineTo(-r * 0.45, r * (br + 0.45));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // centre dot
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      break;
+    }
+
+    // ── lightning (thunder rifle) ─────────────────────────────────────────────
+    case 'lightning': {
+      ctx.rotate(a);
+      const lLen = r * 5;
+      const amp  = r * 1.0;
+      // outer glow stroke
+      ctx.beginPath();
+      ctx.moveTo(-lLen,      amp * 0.6);
+      ctx.lineTo(-lLen / 3, -amp);
+      ctx.lineTo( lLen / 3,  amp);
+      ctx.lineTo( lLen,     -amp * 0.6);
+      ctx.strokeStyle = c + '55';
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      // bright bolt
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // white core
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      break;
+    }
+
+    // ── bubble (toxic launcher) ───────────────────────────────────────────────
+    case 'bubble': {
+      const bp = 1 + 0.12 * Math.sin(age * 0.016);
+      // outer translucent shell
+      ctx.beginPath();
+      ctx.arc(0, 0, r * bp, 0, Math.PI * 2);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = r * 0.5;
+      ctx.globalAlpha = 0.8;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      // inner shimmer
+      ctx.beginPath();
+      ctx.arc(-r * 0.3 * bp, -r * 0.3 * bp, r * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fill();
+      // toxic droplet inside
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.3 * bp, 0, Math.PI * 2);
+      ctx.fillStyle = c;
+      ctx.fill();
+      break;
+    }
+
+    // ── railslug (railgun) ────────────────────────────────────────────────────
+    case 'railslug': {
+      ctx.rotate(a);
+      const rLen = r * 11;
+      const rg = ctx.createLinearGradient(-rLen, 0, rLen, 0);
+      rg.addColorStop(0,    c + '00');
+      rg.addColorStop(0.2,  c + '88');
+      rg.addColorStop(0.45, '#ffffff');
+      rg.addColorStop(0.55, '#ffffff');
+      rg.addColorStop(0.8,  c + '88');
+      rg.addColorStop(1,    c + '00');
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rLen, r * 0.22, 0, 0, Math.PI * 2);
+      ctx.fillStyle = rg;
+      ctx.fill();
+      // perpendicular energy arcs
+      ctx.strokeStyle = c + 'aa';
+      ctx.lineWidth = 1;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.arc(i * r * 2.5, 0, r * 0.7, 0, Math.PI);
+        ctx.stroke();
+      }
+      break;
+    }
+
+    // ── drill (drill blaster) ─────────────────────────────────────────────────
+    case 'drill': {
+      ctx.rotate(spin * 3);
+      // outer diamond
+      ctx.rotate(Math.PI / 4);
+      const ds = r * 1.5;
+      ctx.fillStyle = c;
+      ctx.fillRect(-ds / 2, -ds / 2, ds, ds);
+      ctx.rotate(-Math.PI / 4);
+      // cross grooves
+      ctx.strokeStyle = '#5C3A1E';
+      ctx.lineWidth = r * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.2, 0); ctx.lineTo(r * 1.2, 0);
+      ctx.moveTo(0, -r * 1.2); ctx.lineTo(0, r * 1.2);
+      ctx.stroke();
+      // tip highlight
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fill();
+      break;
+    }
+
+    // ── star5 (star cannon) ───────────────────────────────────────────────────
+    case 'star5': {
+      ctx.rotate(spin * 0.8);
+      _star(ctx, 0, 0, r * 1.7, r * 0.6, 5, c);
+      // inner glow
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fill();
+      break;
+    }
+
+    // ── vortex (vortex blaster) ───────────────────────────────────────────────
+    case 'vortex': {
+      const vs = spin * 2.5;
+      // three orbiting dots
+      for (let i = 0; i < 3; i++) {
+        const ang = vs + (i * Math.PI * 2) / 3;
+        const ox = Math.cos(ang) * r * 0.9;
+        const oy = Math.sin(ang) * r * 0.9;
+        ctx.beginPath();
+        ctx.arc(ox, oy, r * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = c;
+        ctx.shadowColor = c;
+        ctx.shadowBlur  = r * 4;
+        ctx.fill();
+      }
+      // outer ring
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.3, 0, Math.PI * 2);
+      ctx.strokeStyle = c + '60';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // centre
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      break;
+    }
+
+    // ── fallback circle ───────────────────────────────────────────────────────
+    default: {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = c;
+      ctx.fill();
+      break;
+    }
+  }
+}
+
+// Helper: draw N-pointed star centred at (cx,cy)
+function _star(ctx, cx, cy, outerR, innerR, points, color) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const ang = (i * Math.PI) / points - Math.PI / 2;
+    const rad = i % 2 === 0 ? outerR : innerR;
+    const x = cx + Math.cos(ang) * rad;
+    const y = cy + Math.sin(ang) * rad;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
 }
 
 function drawExplosions() {

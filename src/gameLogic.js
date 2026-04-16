@@ -132,7 +132,7 @@ class GameRoom {
 
   _moveBullets(dt, now) {
     for (const [id, b] of this.bullets) {
-      if (now - b.created > BULLET_LIFETIME) {
+      if (now - b.created > (b.lifetime || BULLET_LIFETIME)) {
         this.bullets.delete(id);
         continue;
       }
@@ -182,10 +182,12 @@ class GameRoom {
         damage:    w.damage,
         r:         w.bulletSize,
         color:     w.bulletColor,
+        shape:     w.bulletShape || 'diamond',
         bounces:   w.bounces,
         explosive: w.explosive,
         explosionRadius: w.explosionRadius,
         piercing:  w.piercing,
+        lifetime:  w.bulletLifetime || BULLET_LIFETIME,
         created:   now,
       });
     }
@@ -384,11 +386,14 @@ class GameRoom {
         },
       })),
       bullets: Array.from(this.bullets.values()).map(b => ({
-        id:    b.id,
-        x:     b.x,
-        y:     b.y,
-        r:     b.r,
-        color: b.color,
+        id:      b.id,
+        x:       b.x,
+        y:       b.y,
+        r:       b.r,
+        color:   b.color,
+        shape:   b.shape,
+        angle:   Math.atan2(b.vy, b.vx),
+        created: b.created,
       })),
     };
     this.io.to(this.roomId).emit('gameState', state);
