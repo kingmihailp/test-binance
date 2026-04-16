@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Shooter - Multiplayer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── Lobby ─────────────────────────────────────────────────────────────── -->
+  <div id="lobby">
+    <div class="lobby-card">
+      <h1>&#x1F52B; CHAOS ARENA</h1>
+      <p class="subtitle">Kill someone &rarr; get a random new weapon</p>
+      <input id="nameInput" type="text" maxlength="16" placeholder="Your name..." />
+      <button id="joinBtn">JOIN GAME</button>
+    </div>
+  </div>
+
+  <!-- ── HUD ───────────────────────────────────────────────────────────────── -->
+  <div id="hud" class="hidden">
+    <!-- Top bar -->
+    <div id="topbar">
+      <div id="mapLabel">Map: —</div>
+      <div id="scoreList"></div>
+    </div>
+
+    <!-- Canvas -->
+    <div id="canvasWrap">
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <!-- Bottom bar -->
+    <div id="bottombar">
+      <div id="weaponInfo">
+        <span id="weaponColor" class="weapon-dot"></span>
+        <span id="weaponName">—</span>
+        <span id="weaponDesc" class="weapon-desc"></span>
+      </div>
+      <div id="hpBar">
+        <div id="hpFill"></div>
+        <span id="hpText">100 / 100</span>
+      </div>
+      <div id="controls-hint">WASD move &bull; Mouse aim &bull; LMB shoot &bull; T chat</div>
+    </div>
+
+    <!-- Kill feed -->
+    <div id="killfeed"></div>
+
+    <!-- Chat -->
+    <div id="chatBox" class="hidden">
+      <div id="chatLog"></div>
+      <div class="chat-input-row">
+        <input id="chatInput" type="text" maxlength="200" placeholder="Say something…" />
+        <button id="chatSend">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dead overlay -->
+  <div id="deadOverlay" class="hidden">
+    <div class="dead-card">
+      <h2>YOU DIED</h2>
+      <p id="deadMsg"></p>
+      <p class="respawn-note">Respawning in <span id="respawnTimer">3</span>s…</p>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
